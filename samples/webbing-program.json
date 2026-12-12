@@ -1,0 +1,12 @@
+{
+  "id": "webbing",
+  "material": "coated-strip",
+  "datum": "bench-datum",
+  "minimum": 4,
+  "limits": {
+    "port": 3,
+    "starboard": 3,
+    "center": "3/2"
+  },
+  "coordinate_limit": 1000000000
+}

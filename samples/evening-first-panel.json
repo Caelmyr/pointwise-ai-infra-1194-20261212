@@ -1,0 +1,73 @@
+{
+  "program": "webbing",
+  "revision": 1,
+  "label": "field-1",
+  "material": "coated-strip",
+  "datum": "bench-datum",
+  "readings": [
+    {
+      "piece": "strip-000000",
+      "channel": "port",
+      "fixture": "jig-A",
+      "status": "verified",
+      "reference": 0,
+      "measured": -2
+    },
+    {
+      "piece": "strip-000000",
+      "channel": "starboard",
+      "fixture": "jig-A",
+      "status": "verified",
+      "reference": 0,
+      "measured": 2
+    },
+    {
+      "piece": "strip-000001",
+      "channel": "port",
+      "fixture": "jig-A",
+      "status": "verified",
+      "reference": 0,
+      "measured": -1
+    },
+    {
+      "piece": "strip-000001",
+      "channel": "starboard",
+      "fixture": "jig-A",
+      "status": "verified",
+      "reference": 0,
+      "measured": 1
+    },
+    {
+      "piece": "strip-000002",
+      "channel": "port",
+      "fixture": "jig-A",
+      "status": "verified",
+      "reference": 0,
+      "measured": 1
+    },
+    {
+      "piece": "strip-000002",
+      "channel": "starboard",
+      "fixture": "jig-A",
+      "status": "verified",
+      "reference": 0,
+      "measured": -1
+    },
+    {
+      "piece": "strip-000003",
+      "channel": "port",
+      "fixture": "jig-A",
+      "status": "verified",
+      "reference": 0,
+      "measured": 2
+    },
+    {
+      "piece": "strip-000003",
+      "channel": "starboard",
+      "fixture": "jig-A",
+      "status": "verified",
+      "reference": 0,
+      "measured": -2
+    }
+  ]
+}
