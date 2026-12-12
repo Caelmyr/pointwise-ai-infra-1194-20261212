@@ -1,6 +1,7 @@
 """Run assessments or qualify the current sealed source."""
 
-from .assessment import assess, origin, qualification, rank_reports, station_changes
+from .assessment import (assess, joint_ready, origin, qualification, rank_reports, review_qualification,
+                         station_changes)
 from ..catalog.service import find, station_spec
 from ..panels.contracts import revision as revision_number
 from ..panels.service import latest, observations, sealed
@@ -15,12 +16,18 @@ def load(store, program_id, revision=None):
 
 def report(store, program, revision=None):
     evidence = load(store, program, revision)
-    return {**evidence.public(), "review": rank_reports(evidence)}
+    return {**evidence.public(), "review": rank_reports(evidence),
+            "joint_ready": joint_ready(evidence)}
 
 
 def qualify(store, program, layout, revision=None):
     evidence = load(store, program, revision)
     return qualification(evidence, layout)
+
+
+def qualify_review(store, program, layout, revision=None):
+    evidence = load(store, program, revision)
+    return review_qualification(evidence, layout)
 
 
 def compare(store, program, earlier, later):

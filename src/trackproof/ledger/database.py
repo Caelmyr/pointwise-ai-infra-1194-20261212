@@ -8,6 +8,25 @@ from .contracts import SCHEMA, VERSION
 from ..wire import InputError
 
 
+def _upgrade_plan_mode(connection):
+    """Add the shift mode column to archives written before it existed.
+
+    The structural check keeps the archive version stable: an early version 1
+    file simply predates the plan mode column and is upgraded in place without
+    touching its program, panel, job or receipt rows.
+    """
+    columns = {row[1] for row in connection.execute("PRAGMA table_info(shifts)")}
+    if "mode" in columns:
+        return
+    connection.executescript(
+        "BEGIN IMMEDIATE;"
+        "ALTER TABLE shifts ADD COLUMN mode TEXT NOT NULL DEFAULT 'joint' "
+        "CHECK(mode IN ('joint', 'single_review'));"
+        "UPDATE shifts SET mode=CASE WHEN layout='joint' THEN 'joint' ELSE 'single_review' END;"
+        "COMMIT;"
+    )
+
+
 class Database:
     def __init__(self, path):
         self.path = str(path)
@@ -27,6 +46,8 @@ class Database:
                 self._initialize()
             elif version != VERSION:
                 raise InputError(f"unsupported database schema {version}")
+            else:
+                _upgrade_plan_mode(self.connection)
         except BaseException:
             self.connection.close()
             raise

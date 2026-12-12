@@ -7,6 +7,8 @@
 ```bash
 PYTHONPATH=src python3 -m unittest discover -s tests -p 'test_*.py' -v
 PYTHONPATH=src python3 -m trackproof demo
+PYTHONPATH=src python3 -m trackproof handover
+PYTHONPATH=src python3 -m trackproof --db :memory: acceptance
 PYTHONPATH=src python3 -m trackproof bench --pieces 400 --batch 128
 PYTHONPATH=src python3 -m trackproof fault-replay --rounds 12 --seed 17
 ```
@@ -25,6 +27,8 @@ PYTHONPATH=src python3 -m trackproof --db /tmp/trackproof.db diagnose \
 ```
 
 `open-shift` 创建绑定当期诊断的班次计划，`refresh` 在改正后的冻结面板上推进计划，`queue`、`claim` 和 `receipt` 分别登记工单、签发实物票据和冷读原票据。完整命令见 [接口说明](docs/SPEC.md)。
+
+联合诊断只采用两路在同一参考边、同一逻辑件上的有效配对。改正后的面板若不再成立联合基准，`refresh` 会把剩余班次切成单机复核（策略一）：合格单机继续可领票，未领的组合任务移交人工，已签票据按原请求冷读不变。`handover` 复跑这一交割，`acceptance` 分别复跑诊断资格与交割后果。策略与口径见 [联合资格与班次交割](docs/HANDOVER.md)。
 
 ## HTTP
 

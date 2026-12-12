@@ -1,12 +1,18 @@
-"""Queue and claim operations used by the floor station."""
+"""Queue and claim operations used by the floor station.
+
+A consumer that only blocks new automatic requests is not enough. Every
+read model and every issuance path re-derives the delivery state from the
+current shift plan, so an unclaimed automatic job never leaves the floor from
+a stale panel, while an already issued receipt is always read back verbatim.
+"""
 
 from .contracts import Claim, Job
-from .cutting import issue_for, position_for
+from .cutting import delivery_state, issue_for, position_for
 from ..catalog.service import stations_for
 from ..catalog.service import find as find_program
 from ..ledger.service import event
-from ..shifts.service import read
-from ..wire import conflict, decode, key, missing, render
+from ..shifts.service import read, superseding_joint_failure
+from ..wire import InputError, conflict, decode, key, missing, render
 
 
 def find(store, shift_id, job_id):
@@ -15,6 +21,10 @@ def find(store, shift_id, job_id):
     if row is None:
         raise missing("job")
     return Job.row(row)
+
+
+def _issued(store, shift_id, job_id):
+    return store.one("SELECT 1 FROM receipts WHERE shift_id=? AND job_id=?", (shift_id, job_id))
 
 
 def enqueue(store, body):
@@ -52,14 +62,35 @@ def issue(store, body):
     prior = _prior(store, claim, coordinates)
     if prior:
         return prior
-    if store.one("SELECT 1 FROM receipts WHERE shift_id=? AND job_id=?", (shift.id, job.id)):
+    if _issued(store, shift.id, job.id):
         raise conflict("job has already been claimed")
+    _require_claimable(job, shift, superseding_joint_failure(store, shift))
     proof = issue_for(job, shift, claim.request, coordinates, position)
     store.write("INSERT INTO receipts VALUES (?,?,?,?,?)",
                 (shift.id, job.id, claim.request, shift.generation, render(proof)))
     event(store, shift.id, "issued", {"job": job.id, "receipt": proof["receipt"],
                                       "generation": shift.generation, "route": proof["route"]})
     return proof
+
+
+def _require_claimable(job, shift, superseded=None):
+    state = delivery_state(job, shift, issued=False, superseded=superseded is not None)
+    if state["claimable"]:
+        return
+    if superseded is not None:
+        raise InputError(
+            f"sealed panel revision {superseded['revision']} no longer proves the joint basis; "
+            "refresh the shift before claiming combined work",
+            "review_pending",
+            409,
+        )
+    if state["state"] == "handed_to_manual_review":
+        raise InputError(
+            "the joint evidence is no longer valid; this cutting job is handed to manual review",
+            "manual_review_hold",
+            409,
+        )
+    raise InputError("the station is outside the current publication", "station_suspended", 409)
 
 
 def receipt(store, shift_id, job_id):
@@ -78,11 +109,17 @@ def queue(store, shift_id):
         "WHERE jobs.shift_id=? ORDER BY jobs.id",
         (shift.id,),
     )
-    return {"shift": shift.id, "jobs": [
-        {**Job.row(row).public(), "state": "issued" if row["request_id"] else "queued",
-         "request": row["request_id"], "generation": row["generation"]}
-        for row in rows
-    ]}
+    jobs = []
+    superseded = superseding_joint_failure(store, shift)
+    for row in rows:
+        job = Job.row(row)
+        issued = row["request_id"] is not None
+        state = delivery_state(job, shift, issued, superseded=superseded is not None)
+        jobs.append({**job.public(), **state, "request": row["request_id"],
+                     "generation": row["generation"] if issued else None})
+    return {"shift": shift.id, "mode": shift.mode, "layout": shift.layout,
+            "revision": shift.revision, "generation": shift.generation,
+            "superseding_panel": superseded, "jobs": jobs}
 
 
 def request_receipt(store, shift_id, request_id):

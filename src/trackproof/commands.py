@@ -32,6 +32,11 @@ class Command:
             return self.action(store)
 
 
+def _acceptance(store):
+    from .acceptance import verify
+    return verify()
+
+
 COMMANDS = {
     "program": Command("/programs/put", True, catalog.put, description="Register immutable calibration rules"),
     "programs": Command("/programs/list", False, catalog.list_programs, options=("material", "datum"), description="List registered programs"),
@@ -57,6 +62,8 @@ COMMANDS = {
                                description="Read an issued slip using the claim request"),
     "storage-check": Command("/storage/check", False, ledger.check, description="Check the SQLite archive"),
     "inventory": Command("/inventory", False, ledger.inventory, description="Read storage counts"),
+    "acceptance": Command("/acceptance/verify", False, _acceptance,
+                          description="Replay both acceptance checks"),
 }
 PATHS = {command.path: command for command in COMMANDS.values()}
 

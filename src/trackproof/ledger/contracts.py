@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS shifts (
     program TEXT NOT NULL,
     revision INTEGER NOT NULL,
     layout TEXT NOT NULL,
+    mode TEXT NOT NULL CHECK(mode IN ('joint', 'single_review')),
     generation INTEGER NOT NULL CHECK(generation > 0),
     evidence TEXT NOT NULL,
     stations TEXT NOT NULL,

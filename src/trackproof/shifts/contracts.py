@@ -1,10 +1,23 @@
-"""Workcell plan requests and read models."""
+"""Workcell plan requests and read models.
+
+A shift plan carries one delivery mode. ``joint`` continues same-standard
+automated cutting. ``single_review`` is strategy one: after a corrected panel
+no longer proves a shared reference, the remaining shift delivers only
+single-station review, while combined cutting tasks are handed to manual work
+under their original queue identity. A shift that has entered
+``single_review`` never returns to joint delivery; a later qualifying joint
+panel opens the next shift instead.
+"""
 
 from dataclasses import dataclass
 
 from ..catalog.contracts import FORMATS
 from ..panels.contracts import revision as check_revision
 from ..wire import decode, integer, key, record, selected
+
+MODE_JOINT = "joint"
+MODE_SINGLE_REVIEW = "single_review"
+MODES = (MODE_JOINT, MODE_SINGLE_REVIEW)
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,14 +54,23 @@ class Shift:
     program: str
     revision: int
     layout: str
+    mode: str
     generation: int
     evidence: dict
     stations: tuple[str, ...]
 
     @classmethod
     def row(cls, row):
-        return cls(row["id"], row["program"], row["revision"], row["layout"], row["generation"],
-                   decode(row["evidence"]), tuple(decode(row["stations"])))
+        return cls(row["id"], row["program"], row["revision"], row["layout"], row["mode"],
+                   row["generation"], decode(row["evidence"]), tuple(decode(row["stations"])))
+
+    @property
+    def joint(self):
+        return self.layout == "joint"
+
+    @property
+    def single_review(self):
+        return self.mode == MODE_SINGLE_REVIEW
 
     def public(self):
         return {
@@ -56,6 +78,7 @@ class Shift:
             "program": self.program,
             "revision": self.revision,
             "layout": self.layout,
+            "mode": self.mode,
             "generation": self.generation,
             "stations": list(self.stations),
             "evidence": self.evidence,

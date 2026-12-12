@@ -13,7 +13,7 @@ from .api import serve
 from .commands import COMMANDS, routes, run
 from .ledger.service import open_ledger
 from .wire import InputError, conflict, decode, integer, render
-from .workshop import demo, import_panel, program, readings, shard
+from .workshop import demo, handover, import_panel, program, readings, shard
 
 
 def bench(count, batch):
@@ -85,6 +85,7 @@ def parser():
         sub = choices.add_parser(name, help=operation.description)
         sub.add_argument("body", nargs="?", default="{}", help="JSON request, '-' for stdin, '@file' for a file")
     choices.add_parser("demo", help="Run the calibration console walk-through")
+    choices.add_parser("handover", help="Rehearse the corrected-panel shift handover")
     choices.add_parser("routes", help="Show supported HTTP routes")
     size = choices.add_parser("bench", help="Measure importer and diagnostics at a particular size")
     size.add_argument("--pieces", type=int, default=400)
@@ -124,6 +125,9 @@ def main(arguments=None):
         elif args.command == "demo":
             with open_ledger(":memory:") as store:
                 result = demo(store)
+        elif args.command == "handover":
+            with open_ledger(":memory:") as store:
+                result = handover(store)
         else:
             request = body(args.body)
             with open_ledger(args.db) as store:
